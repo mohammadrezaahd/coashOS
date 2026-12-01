@@ -31,6 +31,7 @@ npx expo run:android
 ## Important first-phase boundaries
 
 - Single local trainee profile; no coach/trainee accounts or sync.
-- The initial builder covers course/day/section/exercise/set editing. Superset domain support is preserved and can be expanded in the next UI iteration.
+- The initial builder covers course/day/section/exercise/set editing and creation of two-exercise superset blocks. Advanced target-metric editing and drag-and-drop ordering are follow-up work.
 - Data is device-local. Uninstalling the app removes its private database; export/import backup is a follow-up before production use.
+- The first progress view plots logged external load. Metric-specific charts for RPE, distance, duration and step count are follow-up work.
 - Android emulator/device build and runtime validation are still required.
