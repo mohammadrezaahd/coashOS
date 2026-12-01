@@ -156,6 +156,13 @@ export default function App() {
         {course && tab === "plan" && <>
           <SectionTitle title="Training plan" subtitle="Keep the original CoachOS hierarchy: course → days → sections → blocks → exercises → sets."/>
           <Card>
+            <Text style={styles.cardTitle}>My plans</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {courses.map(item=><TouchableOpacity key={item.id} onPress={()=>{setCourseId(item.id);setProgramId(item.programs[0]?.id??"");}} style={[styles.dayPill,item.id===course.id&&styles.dayPillActive]}><Text style={styles.dayPillText}>{item.title}</Text></TouchableOpacity>)}
+            </ScrollView>
+            <Action title="＋ Create another plan" onPress={createCourse} secondary/>
+          </Card>
+          <Card>
             {editingCourse ? <TextInput value={course.title} onChangeText={title => persistCourse({ ...course, title })} style={styles.input} placeholder="Plan title"/> : <Text style={styles.cardTitle}>{course.title}</Text>}
             <Text style={styles.muted}>{course.goal || "Add a goal to describe this training cycle."}</Text>
             <Action title={editingCourse ? "Finish editing title" : "Edit plan title"} onPress={() => setEditingCourse(!editingCourse)} secondary/>
