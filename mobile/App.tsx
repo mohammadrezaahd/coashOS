@@ -85,7 +85,7 @@ export default function App() {
     const updated = { ...program, sections: program.sections.map(section => ({ ...section, blocks: section.blocks.map(block => block.kind === "exercise"
       ? block.exercise.id === exerciseId ? { ...block, exercise: { ...block.exercise, ...patch } } : block
       : { ...block, exercises: block.exercises.map(ex => ex.id === exerciseId ? { ...ex, ...patch } : ex) }
-    })) };
+    ) })) };
     await persistCourse({ ...course, programs: course.programs.map(p => p.id === program.id ? updated : p) });
   }
   async function updateExerciseSet(exerciseId: string, setId: string, patch: { reps?: number; weight?: number }) {
