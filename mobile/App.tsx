@@ -94,6 +94,21 @@ export default function App() {
     if (!exercise) return;
     await updateExercise(exerciseId, { sets: exercise.sets.map(s => s.id === setId ? { ...s, ...patch } : s) });
   }
+  async function addSet(exerciseId: string) {
+    if (!program) return;
+    const exercise = flattenExercises(program).find(e => e.id === exerciseId);
+    if (!exercise) return;
+    const last = exercise.sets[exercise.sets.length - 1];
+    await updateExercise(exerciseId, { sets: [...exercise.sets, { ...last, id: uid() }] });
+  }
+  async function addSuperset() {
+    if (!course || !program) return;
+    const section = program.sections[program.sections.length - 1];
+    if (!section) { await addSection(); return; }
+    const block = { id: uid(), kind: "superset" as const, title: "Superset", rounds: 3, exercises: [makeExercise(), makeExercise()] };
+    const updated = { ...program, sections: program.sections.map(s => s.id === section.id ? { ...s, blocks: [...s.blocks, block] } : s) };
+    await persistCourse({ ...course, programs: course.programs.map(p => p.id === program.id ? updated : p) });
+  }
   async function assignDay(weekday: number, id: string | null) {
     if (!course) return;
     const current = course.weeklySchedule ?? [];
@@ -154,8 +169,10 @@ export default function App() {
             <Card>
               <TextInput value={program.title} onChangeText={title => persistCourse({ ...course, programs: course.programs.map(p => p.id===program.id?{...p,title}:p) })} style={styles.input} placeholder="Training day title"/>
               {program.sections.map(section=><View key={section.id} style={styles.sectionBlock}>
-                <Text style={styles.sectionHeading}>{section.title}</Text>
-                {section.blocks.map(block => (block.kind==="exercise"? [block.exercise] : block.exercises).map(ex=><View key={ex.id} style={styles.exercise}>
+                <TextInput value={section.title} onChangeText={title=>persistCourse({ ...course, programs: course.programs.map(p => p.id===program.id ? { ...p, sections: p.sections.map(s=>s.id===section.id?{...s,title}:s) } : p) })} style={styles.smallInput} placeholder="Section title"/>
+                {section.blocks.map(block => <View key={block.id}>
+                  {block.kind==="superset"&&<Text style={styles.sectionHeading}>SUPERSET · {block.rounds} ROUNDS</Text>}
+                  {(block.kind==="exercise"? [block.exercise] : block.exercises).map(ex=><View key={ex.id} style={styles.exercise}>
                   <TextInput value={ex.title} onChangeText={title=>updateExercise(ex.id,{title})} style={styles.input} placeholder="Exercise name"/>
                   <TextInput value={ex.equipment} onChangeText={equipment=>updateExercise(ex.id,{equipment})} style={styles.smallInput} placeholder="Equipment"/>
                   <Text style={styles.muted}>{ex.restSeconds}s rest · {ex.sets.length} sets</Text>
@@ -166,10 +183,13 @@ export default function App() {
                     <TextInput keyboardType="numeric" value={String(set.weight)} onChangeText={v=>updateExerciseSet(ex.id,set.id,{weight:Number(v)||0})} style={styles.numberInput}/>
                     <Text style={styles.muted}>{set.unit}</Text>
                   </View>)}
-                </View>))}
+                  <TouchableOpacity onPress={()=>addSet(ex.id)}><Text style={styles.addDayText}>＋ Add set</Text></TouchableOpacity>
+                </View>)}
+                </View>)}
               </View>)}
               <Action title="＋ Add section" onPress={addSection} secondary/>
               <Action title="＋ Add exercise" onPress={addExercise}/>
+              <Action title="＋ Add superset (2 exercises)" onPress={addSuperset} secondary/>
             </Card>
           </>}
         </>}
