@@ -5,11 +5,12 @@ import { Action, Card, Field, Heading, Label, Muted, Screen, SectionTitle, palet
 import type { Course, Exercise, LoggedSet, Program, WorkoutLog } from "@/domain/types";
 import { courseRepository, logRepository } from "@/storage/repositories";
 import { uid } from "@/domain/factories";
+import { todayLocal } from "@/domain/date";
 import { buildPlannedSets, checklistStatus } from "@/domain/workout";
 export default function WorkoutScreen(){
  const {courseId,programId}=useLocalSearchParams<{courseId:string;programId:string}>();
  const [course,setCourse]=useState<Course|null>(null);const [program,setProgram]=useState<Program|null>(null);const [logs,setLogs]=useState<WorkoutLog[]>([]);
- const [date,setDate]=useState(new Date().toISOString().slice(0,10));const [sets,setSets]=useState<LoggedSet[]>([]);
+ const [date,setDate]=useState(todayLocal());const [sets,setSets]=useState<LoggedSet[]>([]);
  const [weight,setWeight]=useState("");const [minutes,setMinutes]=useState("");const [notes,setNotes]=useState("");
  const refresh=useCallback(async()=>{const c=await courseRepository.get(courseId);setCourse(c);const p=c?.programs.find(x=>x.id===programId)??null;setProgram(p);const all=await logRepository.forCourse(courseId);setLogs(all);const old=all.find(x=>x.programId===programId&&x.date===date);setSets(old?.sets??(p?buildPlannedSets(p):[]));setWeight(old?.weightKg?.toString()??"");setMinutes(old?.durationMinutes?.toString()??"");setNotes(old?.notes??"");},[courseId,programId,date]);
  useFocusEffect(useCallback(()=>{refresh();},[refresh]));
