@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, Text, View } from "react-native";
 import { Action, Card, Field, Heading, Label, Muted, Screen, SectionTitle, palette } from "@/components/ui";
 import { newCourse, newExercise, newProgram, newSection, newSet, uid } from "@/domain/factories";
-import type { Block, Course, Exercise, Program, Section } from "@/domain/types";
+import type { Course, Exercise, MetricKey, MetricUnit, Program, Section, TargetMetric } from "@/domain/types";
 import { courseRepository } from "@/storage/repositories";
 const week=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function move<T>(items:T[],index:number,delta:number){const target=index+delta;if(target<0||target>=items.length)return items;const next=[...items];[next[index],next[target]]=[next[target],next[index]];return next;}
@@ -55,6 +55,10 @@ export default function NewCourseScreen(){
   <Action title={saving?"Saving…":"Save training plan"} disabled={saving} onPress={save}/>
  </Screen>;
 }
+const metricOptions:{key:MetricKey;unit:MetricUnit}[]=[
+ {key:"repetitions",unit:"count"},{key:"external-load",unit:"kg"},{key:"step-count",unit:"steps"},
+ {key:"duration",unit:"seconds"},{key:"distance",unit:"meters"},{key:"rpe",unit:"score"}
+];
 function ExerciseEditor({exercise,onChange}:{exercise:Exercise;onChange:(e:Exercise)=>void}){
  const toggle=(key:keyof Exercise["fieldSelection"])=>onChange({...exercise,fieldSelection:{...exercise.fieldSelection,[key]:!exercise.fieldSelection[key]}});
  return <View style={{gap:9}}>
@@ -70,10 +74,17 @@ function ExerciseEditor({exercise,onChange}:{exercise:Exercise;onChange:(e:Exerc
    {exercise.fieldSelection.duration?<View style={{flex:1}}><Field label="Duration (sec)" value={String(exercise.durationSeconds??"")} keyboardType="numeric" onChangeText={v=>onChange({...exercise,durationSeconds:v?Number(v):undefined})}/></View>:null}
   </View>
   <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Label>SETS</Label><Action title="+ Add set" secondary onPress={()=>onChange({...exercise,sets:[...exercise.sets,newSet(exercise.sets.length+1)]})}/></View>
-  {exercise.sets.map((set,index)=><View key={set.id} style={{flexDirection:"row",gap:8,alignItems:"flex-end"}}>
-   {exercise.fieldSelection.reps?<View style={{flex:1}}><Field label={`Set ${index+1} · reps`} value={String(set.reps)} keyboardType="numeric" onChangeText={v=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,reps:Math.max(0,Number(v)||0)}:x)})}/></View>:null}
-   {exercise.fieldSelection.weight?<View style={{flex:1}}><Field label="Load (kg)" value={String(set.weight)} keyboardType="decimal-pad" onChangeText={v=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,weight:Math.max(0,Number(v)||0)}:x)})}/></View>:null}
-   <Action title="×" secondary onPress={()=>onChange({...exercise,sets:exercise.sets.filter(x=>x.id!==set.id)})}/>
+  {exercise.sets.map((set,index)=><View key={set.id} style={{gap:6}}>
+   <View style={{flexDirection:"row",gap:8,alignItems:"flex-end"}}>
+    {exercise.fieldSelection.reps?<View style={{flex:1}}><Field label={`Set ${index+1} · reps`} value={String(set.reps)} keyboardType="numeric" onChangeText={v=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,reps:Math.max(0,Number(v)||0)}:x)})}/></View>:null}
+    {exercise.fieldSelection.weight?<View style={{flex:1}}><Field label={`Load (${set.unit})`} value={String(set.weight)} keyboardType="decimal-pad" onChangeText={v=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,weight:Math.max(0,Number(v)||0)}:x)})}/></View>:null}
+    <Action title="×" secondary disabled={exercise.sets.length<=1} onPress={()=>onChange({...exercise,sets:exercise.sets.filter(x=>x.id!==set.id)})}/>
+   </View>
+   {exercise.fieldSelection.weight?<View style={{flexDirection:"row",gap:6}}>{(["kg","lb"] as const).map(unit=><Pressable key={unit} onPress={()=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,unit}:x)})} style={{paddingHorizontal:12,paddingVertical:6,borderRadius:8,backgroundColor:set.unit===unit?palette.primarySoft:palette.surfaceAlt,borderWidth:1,borderColor:set.unit===unit?palette.primary:palette.border}}><Text style={{color:set.unit===unit?palette.primary:palette.muted,fontWeight:"700"}}>{unit}</Text></Pressable>)}</View>:null}
   </View>)}
+  <View style={{gap:8,paddingTop:8,borderTopWidth:1,borderTopColor:palette.border}}>
+   <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Label>ADDITIONAL TARGETS</Label><Action title="+ Add target" secondary disabled={(exercise.targets?.length??0)>=metricOptions.length} onPress={()=>{const option=metricOptions.find(x=>!exercise.targets?.some(t=>t.key===x.key));if(option){const target:TargetMetric={...option,value:0};onChange({...exercise,targets:[...(exercise.targets??[]),target]});}}}/></View>
+   {(exercise.targets??[]).map(target=><View key={target.key} style={{flexDirection:"row",gap:8,alignItems:"flex-end"}}><View style={{flex:1}}><Field label={`${target.key} (${target.unit})`} value={String(target.value)} keyboardType="decimal-pad" onChangeText={v=>onChange({...exercise,targets:exercise.targets?.map(t=>t.key===target.key?{...t,value:Number(v)||0}:t)})}/></View><Action title="×" secondary onPress={()=>onChange({...exercise,targets:exercise.targets?.filter(t=>t.key!==target.key)})}/></View>)}
+  </View>
  </View>;
 }
