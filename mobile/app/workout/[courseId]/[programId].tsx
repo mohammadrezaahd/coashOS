@@ -5,27 +5,18 @@ import { Action, Card, Field, Heading, Label, Muted, Screen, SectionTitle, palet
 import type { Course, Exercise, LoggedSet, Program, WorkoutLog } from "@/domain/types";
 import { courseRepository, logRepository } from "@/storage/repositories";
 import { uid } from "@/domain/factories";
-function planned(program:Program):LoggedSet[]{
- const result:LoggedSet[]=[];
- for(const section of program.sections)for(const block of section.blocks){
-  const exercises=block.kind==="exercise"?[block.exercise]:block.exercises;
-  for(const exercise of exercises){const source=block.kind==="exercise"?exercise.sets:Array.from({length:block.rounds},(_,i)=>({...exercise.sets[0],id:`round-${i+1}`}));
-   source.forEach((set,index)=>{const targets=exercise.targets??set.targets??[];result.push({key:`${exercise.id}:${set.id}`,exerciseId:exercise.id,title:exercise.title,setNumber:index+1,planned:{reps:set.reps,weight:set.weight,unit:set.unit,restSeconds:exercise.restSeconds,durationSeconds:exercise.durationSeconds,targets},actual:{reps:null,weight:null,unit:set.unit,restSeconds:null,durationSeconds:null,targets:targets.map(t=>({...t,value:null}))},completed:false});});
-  }
- }
- return result;
-}
+import { buildPlannedSets, checklistStatus } from "@/domain/workout";
 export default function WorkoutScreen(){
  const {courseId,programId}=useLocalSearchParams<{courseId:string;programId:string}>();
  const [course,setCourse]=useState<Course|null>(null);const [program,setProgram]=useState<Program|null>(null);const [logs,setLogs]=useState<WorkoutLog[]>([]);
  const [date,setDate]=useState(new Date().toISOString().slice(0,10));const [sets,setSets]=useState<LoggedSet[]>([]);
  const [weight,setWeight]=useState("");const [minutes,setMinutes]=useState("");const [notes,setNotes]=useState("");
- const refresh=useCallback(async()=>{const c=await courseRepository.get(courseId);setCourse(c);const p=c?.programs.find(x=>x.id===programId)??null;setProgram(p);const all=await logRepository.forCourse(courseId);setLogs(all);const old=all.find(x=>x.programId===programId&&x.date===date);setSets(old?.sets??(p?planned(p):[]));setWeight(old?.weightKg?.toString()??"");setMinutes(old?.durationMinutes?.toString()??"");setNotes(old?.notes??"");},[courseId,programId,date]);
+ const refresh=useCallback(async()=>{const c=await courseRepository.get(courseId);setCourse(c);const p=c?.programs.find(x=>x.id===programId)??null;setProgram(p);const all=await logRepository.forCourse(courseId);setLogs(all);const old=all.find(x=>x.programId===programId&&x.date===date);setSets(old?.sets??(p?buildPlannedSets(p):[]));setWeight(old?.weightKg?.toString()??"");setMinutes(old?.durationMinutes?.toString()??"");setNotes(old?.notes??"");},[courseId,programId,date]);
  useFocusEffect(useCallback(()=>{refresh();},[refresh]));
  const update=(index:number,patch:Partial<LoggedSet>)=>setSets(old=>old.map((s,i)=>i===index?{...s,...patch}:s));
  const existing=logs.find(x=>x.programId===programId&&x.date===date);
  const completed=sets.filter(s=>s.completed).length;
- const save=async()=>{if(!course||!program)return;const log:WorkoutLog={id:existing?.id??uid(),courseId,programId,date,weightKg:weight===""?null:Number(weight),durationMinutes:minutes===""?null:Number(minutes),notes,checklistStatus:sets.every(s=>s.completed)?"completed":completed?"in-progress":"not-started",sets,updatedAt:new Date().toISOString()};try{await logRepository.save(log);Alert.alert("Saved offline","Your workout log is stored on this device.");router.back();}catch(e){Alert.alert("Save failed",e instanceof Error?e.message:"Try again.");}};
+ const save=async()=>{if(!course||!program)return;const log:WorkoutLog={id:existing?.id??uid(),courseId,programId,date,weightKg:weight===""?null:Number(weight),durationMinutes:minutes===""?null:Number(minutes),notes,checklistStatus:checklistStatus(sets),sets,updatedAt:new Date().toISOString()};try{await logRepository.save(log);Alert.alert("Saved offline","Your workout log is stored on this device.");router.back();}catch(e){Alert.alert("Save failed",e instanceof Error?e.message:"Try again.");}};
  if(!course||!program)return <Screen><Muted>Loading workout…</Muted></Screen>;
  return <Screen><Heading title={program.title} subtitle={course.title}/><Card><Field label="Workout date (YYYY-MM-DD)" value={date} onChangeText={setDate}/><Muted>Choose a previous date to create or update that session's log.</Muted></Card>
  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><SectionTitle>Workout sets</SectionTitle><Text style={{color:palette.primary,fontWeight:"800"}}>{completed}/{sets.length} done</Text></View>
