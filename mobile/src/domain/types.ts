@@ -11,7 +11,7 @@ export type Block =
   | { id: string; kind: "superset"; title: string; rounds: number; exercises: Exercise[] };
 export interface Section { id: string; title: string; notes: string; blocks: Block[] }
 export interface Program { id: string; title: string; notes: string; sections: Section[] }
-export interface Milestone { id: string; title: string; week: number }
+export interface Milestone { id: string; title: string; week: number; reviewNotes?: string; completedAt?: string }
 export interface Course {
   id: string; title: string; goal: string; description: string; startDate: string;
   durationWeeks: number; status: "Draft" | "Active" | "Completed";
