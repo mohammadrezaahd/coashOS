@@ -12,7 +12,7 @@ export default function CourseDetailsScreen(){
  useFocusEffect(useCallback(()=>{refresh();},[refresh]));
  if(!course)return <Screen><Muted>Loading training plan…</Muted></Screen>;
  const assign=(weekday:number)=>{const current=course.weeklySchedule.find(x=>x.weekday===weekday)?.programId??null;const options=[null,...course.programs.map(p=>p.id)];const value=options[(options.indexOf(current)+1)%options.length];const next={...course,weeklySchedule:course.weeklySchedule.map(x=>x.weekday===weekday?{...x,programId:value}:x)};setCourse(next);courseRepository.save(next);};
- return <Screen><Heading title={course.title} subtitle={course.goal||"Training plan"} />
+ return <Screen><Heading title={course.title} subtitle={course.goal||"Training plan"} right={<Action title="Back" secondary onPress={()=>router.back()}/>} />
   <Action title="Edit course builder" secondary onPress={()=>router.push(`/course/new?id=${course.id}`)}/>
   <Card><Text style={{color:palette.text,fontSize:18,fontWeight:"800"}}>{course.durationWeeks} weeks</Text><Muted>Started {course.startDate} · {course.status}</Muted>{course.description?<Muted>{course.description}</Muted>:null}<Muted>{logs.length} sessions logged</Muted></Card>
   <SectionTitle>Training days</SectionTitle>
