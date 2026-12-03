@@ -24,7 +24,7 @@ export default function HomeScreen() {
     <SectionTitle>Active plans</SectionTitle>
     {active.length === 0 ? <Card><Text style={{ color: palette.text, fontWeight: "700" }}>No training plan yet</Text><Muted>Create your first plan. It will be saved locally and available offline.</Muted></Card> : active.map(course => <Card key={course.id}>
       <Text style={{ color: palette.text, fontSize: 18, fontWeight: "800" }}>{course.title}</Text>
-      <Muted>{course.goal || "Goal not set"} · {course.durationWeeks} weeks</Muted>
+      <Muted>{course.goal || "Goal not set"} · {course.durationValue} {course.durationUnit.toLowerCase()}s</Muted>
       <Muted>{course.programs.length} training days · {course.milestones.length} milestones</Muted>
       <Action title="Open plan" secondary onPress={() => router.push(`/course/${course.id}`)} />
     </Card>)}
