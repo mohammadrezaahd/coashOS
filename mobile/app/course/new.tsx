@@ -56,12 +56,24 @@ export default function NewCourseScreen(){
  </Screen>;
 }
 function ExerciseEditor({exercise,onChange}:{exercise:Exercise;onChange:(e:Exercise)=>void}){
+ const toggle=(key:keyof Exercise["fieldSelection"])=>onChange({...exercise,fieldSelection:{...exercise.fieldSelection,[key]:!exercise.fieldSelection[key]}});
  return <View style={{gap:9}}>
   <Field label="Exercise name" value={exercise.title} onChangeText={v=>onChange({...exercise,title:v})}/>
-  <Field label="Equipment" value={exercise.equipment} onChangeText={v=>onChange({...exercise,equipment:v})}/>
-  <Field label="Exercise notes / instructions" value={exercise.notes} onChangeText={v=>onChange({...exercise,notes:v})} multiline/>
-  <View style={{flexDirection:"row",gap:8}}><View style={{flex:1}}><Field label="Rest (sec)" value={String(exercise.restSeconds)} keyboardType="numeric" onChangeText={v=>onChange({...exercise,restSeconds:Math.max(0,Number(v)||0)})}/></View><View style={{flex:1}}><Field label="Duration (sec)" value={String(exercise.durationSeconds??"")} keyboardType="numeric" onChangeText={v=>onChange({...exercise,durationSeconds:v?Number(v):undefined})}/></View></View>
+  <Label>CONFIGURE FIELDS</Label>
+  <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
+   {([["reps","Reps"],["weight","Weight"],["description","Notes"],["equipment","Equipment"],["duration","Duration"]] as const).map(([key,label])=><Pressable key={key} onPress={()=>toggle(key)} style={{paddingHorizontal:10,paddingVertical:8,borderRadius:9,backgroundColor:exercise.fieldSelection[key]?palette.primarySoft:palette.surfaceAlt,borderWidth:1,borderColor:exercise.fieldSelection[key]?palette.primary:palette.border}}><Text style={{color:exercise.fieldSelection[key]?palette.primary:palette.muted,fontWeight:"700",fontSize:12}}>{exercise.fieldSelection[key]?"✓ ":""}{label}</Text></Pressable>)}
+  </View>
+  {exercise.fieldSelection.equipment?<Field label="Equipment" value={exercise.equipment} onChangeText={v=>onChange({...exercise,equipment:v})}/>:null}
+  {exercise.fieldSelection.description?<Field label="Exercise notes / instructions" value={exercise.notes} onChangeText={v=>onChange({...exercise,notes:v})} multiline/>:null}
+  <View style={{flexDirection:"row",gap:8}}>
+   <View style={{flex:1}}><Field label="Rest (sec)" value={String(exercise.restSeconds)} keyboardType="numeric" onChangeText={v=>onChange({...exercise,restSeconds:Math.max(0,Number(v)||0)})}/></View>
+   {exercise.fieldSelection.duration?<View style={{flex:1}}><Field label="Duration (sec)" value={String(exercise.durationSeconds??"")} keyboardType="numeric" onChangeText={v=>onChange({...exercise,durationSeconds:v?Number(v):undefined})}/></View>:null}
+  </View>
   <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><Label>SETS</Label><Action title="+ Add set" secondary onPress={()=>onChange({...exercise,sets:[...exercise.sets,newSet(exercise.sets.length+1)]})}/></View>
-  {exercise.sets.map((set,index)=><View key={set.id} style={{flexDirection:"row",gap:8,alignItems:"flex-end"}}><View style={{flex:1}}><Field label={`Set ${index+1} · reps`} value={String(set.reps)} keyboardType="numeric" onChangeText={v=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,reps:Math.max(0,Number(v)||0)}:x)})}/></View><View style={{flex:1}}><Field label="Load (kg)" value={String(set.weight)} keyboardType="decimal-pad" onChangeText={v=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,weight:Math.max(0,Number(v)||0)}:x)})}/></View><Action title="×" secondary onPress={()=>onChange({...exercise,sets:exercise.sets.filter(x=>x.id!==set.id)})}/></View>)}
+  {exercise.sets.map((set,index)=><View key={set.id} style={{flexDirection:"row",gap:8,alignItems:"flex-end"}}>
+   {exercise.fieldSelection.reps?<View style={{flex:1}}><Field label={`Set ${index+1} · reps`} value={String(set.reps)} keyboardType="numeric" onChangeText={v=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,reps:Math.max(0,Number(v)||0)}:x)})}/></View>:null}
+   {exercise.fieldSelection.weight?<View style={{flex:1}}><Field label="Load (kg)" value={String(set.weight)} keyboardType="decimal-pad" onChangeText={v=>onChange({...exercise,sets:exercise.sets.map(x=>x.id===set.id?{...x,weight:Math.max(0,Number(v)||0)}:x)})}/></View>:null}
+   <Action title="×" secondary onPress={()=>onChange({...exercise,sets:exercise.sets.filter(x=>x.id!==set.id)})}/>
+  </View>)}
  </View>;
 }
