@@ -5,7 +5,7 @@ import { Action, Card, Field, Heading, Label, Muted, Screen, SectionTitle, palet
 import type { Course, Exercise, LoggedSet, Program, WorkoutLog } from "@/domain/types";
 import { courseRepository, logRepository } from "@/storage/repositories";
 import { uid } from "@/domain/factories";
-import { todayLocal } from "@/domain/date";
+import { localDateString, todayLocal } from "@/domain/date";
 import { buildPlannedSets, checklistStatus } from "@/domain/workout";
 export default function WorkoutScreen(){
  const {courseId,programId}=useLocalSearchParams<{courseId:string;programId:string}>();
@@ -18,7 +18,8 @@ export default function WorkoutScreen(){
  const existing=logs.find(x=>x.programId===programId&&x.date===date);
  const completed=sets.filter(s=>s.completed).length;
  const save=async()=>{if(!course||!program)return;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<course.startDate||date>todayLocal()){Alert.alert("Invalid workout date",`Choose a date between ${course.startDate} and ${todayLocal()}.`);return;}
+ const parsedDate=new Date(`${date}T12:00:00`);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(parsedDate.getTime())||localDateString(parsedDate)!==date||date<course.startDate||date>todayLocal()){Alert.alert("Invalid workout date",`Choose a date between ${course.startDate} and ${todayLocal()}.`);return;}
  const log:WorkoutLog={id:existing?.id??uid(),courseId,programId,date,weightKg:weight===""?null:Number(weight),durationMinutes:minutes===""?null:Number(minutes),notes,checklistStatus:checklistStatus(sets),sets,updatedAt:new Date().toISOString()};try{await logRepository.save(log);Alert.alert("Saved offline","Your workout log is stored on this device.");router.back();}catch(e){Alert.alert("Save failed",e instanceof Error?e.message:"Try again.");}};
  if(!course||!program)return <Screen><Muted>Loading workout…</Muted></Screen>;
  return <Screen><Heading title={program.title} subtitle={course.title}/><Card><Field label="Workout date (YYYY-MM-DD)" value={date} onChangeText={setDate}/><Muted>Choose a previous date to create or update that session's log.</Muted></Card>
