@@ -5,11 +5,12 @@ import { Card, Heading, Muted, Screen, palette } from "@/components/ui";
 import { logRepository } from "@/storage/repositories";
 import type { WorkoutLog } from "@/domain/types";
 import { comparePerformance } from "@/domain/workout";
+const toKg=(value:number,unit:"kg"|"lb")=>unit==="lb"?value*0.45359237:value;
 export default function ProgressScreen() {
   const [logs,setLogs]=useState<WorkoutLog[]>([]);
   useFocusEffect(useCallback(()=>{logRepository.all().then(setLogs);},[]));
   const completed=logs.flatMap(log=>log.sets.filter(s=>s.completed));
-  const heaviest=completed.filter(s=>s.actual.weight!==null).sort((a,b)=>(a.actual.weight??0)-(b.actual.weight??0)).at(-1);
+  const heaviest=completed.filter(s=>s.actual.weight!==null).sort((a,b)=>toKg(a.actual.weight!,a.actual.unit)-toKg(b.actual.weight!,b.actual.unit)).at(-1);
   const mostReps=completed.map(s=>s.actual.reps).filter((v):v is number=>v!==null).sort((a,b)=>a-b).at(-1);
   const trends=useMemo(()=>{
     const records=new Map<string,{title:string;date:string;reps:number|null;weight:number|null;unit:"kg"|"lb"}[]>();
@@ -20,7 +21,7 @@ export default function ProgressScreen() {
         const reps=sets.map(s=>s.actual.reps).filter((x):x is number=>x!==null);
         const load=sets.filter(s=>s.actual.weight!==null).sort((a,b)=>(a.actual.weight??0)-(b.actual.weight??0)).at(-1);
         const list=records.get(id)??[];
-        list.push({title:sets[0].title,date:log.date,reps:reps.length?Math.max(...reps):null,weight:load?.actual.weight??null,unit:load?.actual.unit??"kg"});
+        list.push({title:sets[0].title,date:log.date,reps:reps.length?Math.max(...reps):null,weight:load?.actual.weight===null||load?.actual.weight===undefined?null:toKg(load.actual.weight,load.actual.unit),unit:"kg"});
         records.set(id,list);
       }
     }
