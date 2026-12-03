@@ -34,11 +34,14 @@ jobs:
           const fs = require('node:fs');
           const file = 'android/app/build.gradle';
           let gradle = fs.readFileSync(file, 'utf8');
-          if (!gradle.includes('debuggableVariants')) {
-            const match = gradle.match(/react\s*\{/);
-            if (!match) throw new Error('Could not find React Native react { } configuration');
+          if (!gradle.includes('debuggableVariants = []')) {
+            const match = gradle.match(/react\\s*\\{/);
+            if (!match) {
+              console.error(gradle);
+              throw new Error('Could not find React Native react { } configuration');
+            }
             const at = match.index + match[0].length;
-            gradle = gradle.slice(0, at) + '\n    debuggableVariants = []' + gradle.slice(at);
+            gradle = gradle.slice(0, at) + '\\n    debuggableVariants = []' + gradle.slice(at);
             fs.writeFileSync(file, gradle);
           }
           if (!fs.readFileSync(file, 'utf8').includes('debuggableVariants = []')) {
