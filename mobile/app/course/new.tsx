@@ -22,7 +22,7 @@ export default function NewCourseScreen(){
  if(course.programs.some(p=>p.sections.some(s=>s.blocks.some(b=>b.kind==="exercise"?!b.exercise.title.trim()||!b.exercise.sets.length:b.exercises.length<2||b.exercises.some(e=>!e.title.trim()||!e.sets.length))))){Alert.alert("Review your exercises","Every exercise needs a name and at least one set. Supersets need at least two exercises.");return;}
  setSaving(true);try{await courseRepository.save(course);router.replace(`/course/${course.id}`);}catch(e){Alert.alert("Could not save",e instanceof Error?e.message:"Try again.");}finally{setSaving(false);}};
  return <Screen>
-  <Heading title="Build a plan" subtitle="Create your course and its training days." />
+  <Heading title="Build a plan" subtitle="Create your course and its training days." right={<Action title="Cancel" secondary onPress={()=>router.back()}/>} />
   <Card><Field label="Course title" value={course.title} onChangeText={v=>patch({title:v})} placeholder="e.g. Strength foundation" />
    <Field label="Primary goal" value={course.goal} onChangeText={v=>patch({goal:v})} placeholder="Strength, conditioning, mobility…" />
    <Field label="Description" value={course.description} onChangeText={v=>patch({description:v})} multiline />
