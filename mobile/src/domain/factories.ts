@@ -9,5 +9,5 @@ export function newSection(order = 1): Section { return { id: uid(), title: `Sec
 export function newProgram(order = 1): Program { return { id: uid(), title: `Day ${order}`, notes: "", sections: [newSection()] }; }
 export function newCourse(): Course {
   const program = newProgram();
-  return { id: uid(), title: "", goal: "", description: "", startDate: todayLocal(), durationWeeks: 8, status: "Active", programs: [program], milestones: [{ id: uid(), title: "Week 4 check-in", week: 4 }, { id: uid(), title: "Week 8 check-in", week: 8 }], weeklySchedule: Array.from({ length: 7 }, (_, weekday) => ({ weekday, programId: null })) };
+  return { id: uid(), title: "", goal: "", description: "", startDate: todayLocal(), durationWeeks: 8, durationValue: 8, durationUnit: "WEEK", status: "Active", programs: [program], milestones: [{ id: uid(), title: "Week 4 check-in", week: 4, offset: 4, unit: "WEEK" }, { id: uid(), title: "Week 8 check-in", week: 8, offset: 8, unit: "WEEK" }], weeklySchedule: Array.from({ length: 7 }, (_, weekday) => ({ weekday, programId: null })) };
 }
