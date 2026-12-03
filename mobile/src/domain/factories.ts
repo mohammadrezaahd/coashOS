@@ -2,7 +2,7 @@ import type { Course, Exercise, Program, Section, TrainingSet } from "./types";
 export const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
 export function newSet(order = 1): TrainingSet { return { id: uid(), reps: 10, weight: 20, unit: "kg" }; }
 export function newExercise(title = "New exercise"): Exercise {
-  return { id: uid(), title, equipment: "", notes: "", restSeconds: 90, sets: [newSet()] };
+  return { id: uid(), title, equipment: "", notes: "", restSeconds: 90, fieldSelection: { reps: true, weight: true, description: false, equipment: false, duration: false }, sets: [newSet()] };
 }
 export function newSection(order = 1): Section { return { id: uid(), title: `Section ${order}`, notes: "", blocks: [{ id: uid(), kind: "exercise", exercise: newExercise() }] }; }
 export function newProgram(order = 1): Program { return { id: uid(), title: `Day ${order}`, notes: "", sections: [newSection()] }; }
