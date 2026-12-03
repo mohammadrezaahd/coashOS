@@ -30,7 +30,34 @@ jobs:
           distribution: temurin
           java-version: "17"
       - run: echo "reactNativeArchitectures=arm64-v8a" >> android/gradle.properties
+      # Debug builds normally expect Metro. Force the RN Gradle plugin to bundle JS
+      # so the APK runs standalone on an offline physical device.
+      - name: Make debug APK self-contained
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const file = 'android/app/build.gradle';
+          let gradle = fs.readFileSync(file, 'utf8');
+          if (!gradle.includes('debuggableVariants')) {
+            const match = gradle.match(/react\\s*\\{/);
+            if (!match) throw new Error('Could not find the React Native react { } configuration');
+            const at = match.index + match[0].length;
+            gradle = gradle.slice(0, at) + '\\n    debuggableVariants = []' + gradle.slice(at);
+            fs.writeFileSync(file, gradle);
+          }
+          if (!fs.readFileSync(file, 'utf8').includes('debuggableVariants = []')) {
+            throw new Error('Failed to configure standalone JS bundling for debug');
+          }
+          NODE
       - run: cd android && ./gradlew assembleDebug --stacktrace
+      - name: Verify APK contains the JavaScript bundle
+        run: |
+          unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -E 'assets/index\\.android\\.bundle      - uses: actions/upload-artifact@v4
+        with:
+          name: coachos-android-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+
       - uses: actions/upload-artifact@v4
         with:
           name: coachos-android-debug-apk
