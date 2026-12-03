@@ -22,11 +22,13 @@ jobs:
       - run: npx expo export --platform android
 
       - run: npx expo prebuild --platform android --no-install
+      - run: npx expo-modules-autolinking resolve --platform android --json > autolinking.json
+      - run: node -e "const d=require('./autolinking.json'); console.log(JSON.stringify(d.modules.map((m,i)=>({index:i,packageName:m.packageName,projects:m.projects?.map(p=>({name:p.name,publication:p.publication}))})),null,2))"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - run: cd android && ./gradlew assembleDebug
+      - run: cd android && ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: coachos-android-debug-apk
