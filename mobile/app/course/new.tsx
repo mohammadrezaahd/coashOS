@@ -17,7 +17,10 @@ export default function NewCourseScreen(){
  const updateExercise=(pid:string,sid:string,bid:string,exerciseId:string,fn:(e:Exercise)=>Exercise)=>updateSection(pid,sid,s=>({...s,blocks:s.blocks.map(b=>b.id!==bid?b:b.kind==="exercise"?{...b,exercise:fn(b.exercise)}:{...b,exercises:b.exercises.map(e=>e.id===exerciseId?fn(e):e)})}));
  const addExercise=(pid:string,sid:string)=>updateSection(pid,sid,s=>({...s,blocks:[...s.blocks,{id:uid(),kind:"exercise",exercise:newExercise()}]}));
  const addGroup=(pid:string,sid:string)=>updateSection(pid,sid,s=>({...s,blocks:[...s.blocks,{id:uid(),kind:"superset",title:"Superset",rounds:3,exercises:[newExercise("Exercise A"),newExercise("Exercise B")]}]}));
- const save=async()=>{if(!course.title.trim()){Alert.alert("Course title required","Add a name before saving.");return;}if(!course.programs.length){Alert.alert("Add a training day","A course needs at least one program.");return;}setSaving(true);try{await courseRepository.save(course);router.replace(`/course/${course.id}`);}catch(e){Alert.alert("Could not save",e instanceof Error?e.message:"Try again.");}finally{setSaving(false);}};
+ const save=async()=>{if(!course.title.trim()){Alert.alert("Course title required","Add a name before saving.");return;}if(!course.programs.length){Alert.alert("Add a training day","A course needs at least one program.");return;}
+ if(course.programs.some(p=>!p.sections.length)){Alert.alert("Add a section","Each training day needs at least one section.");return;}
+ if(course.programs.some(p=>p.sections.some(s=>s.blocks.some(b=>b.kind==="exercise"?!b.exercise.title.trim()||!b.exercise.sets.length:b.exercises.length<2||b.exercises.some(e=>!e.title.trim()||!e.sets.length))))){Alert.alert("Review your exercises","Every exercise needs a name and at least one set. Supersets need at least two exercises.");return;}
+ setSaving(true);try{await courseRepository.save(course);router.replace(`/course/${course.id}`);}catch(e){Alert.alert("Could not save",e instanceof Error?e.message:"Try again.");}finally{setSaving(false);}};
  return <Screen>
   <Heading title="Build a plan" subtitle="Create your course and its training days." />
   <Card><Field label="Course title" value={course.title} onChangeText={v=>patch({title:v})} placeholder="e.g. Strength foundation" />
@@ -40,7 +43,7 @@ export default function NewCourseScreen(){
       {block.kind==="exercise"?<ExerciseEditor exercise={block.exercise} onChange={e=>updateExercise(program.id,section.id,block.id,e.id,()=>e)} />:<>
        <Field label="Superset name" value={block.title} onChangeText={v=>updateSection(program.id,section.id,s=>({...s,blocks:s.blocks.map(b=>b.id===block.id&&b.kind==="superset"?{...b,title:v}:b)}))}/>
        <Field label="Rounds" value={String(block.rounds)} keyboardType="numeric" onChangeText={v=>updateSection(program.id,section.id,s=>({...s,blocks:s.blocks.map(b=>b.id===block.id&&b.kind==="superset"?{...b,rounds:Math.max(1,Number(v)||1)}:b)}))}/>
-       {block.exercises.map(ex=><View key={ex.id} style={{gap:8,padding:8,borderRadius:8,backgroundColor:palette.surface}}><ExerciseEditor exercise={ex} onChange={e=>updateExercise(program.id,section.id,block.id,e.id,()=>e)}/><Action title="Remove exercise" secondary onPress={()=>updateSection(program.id,section.id,s=>({...s,blocks:s.blocks.map(b=>b.id===block.id&&b.kind==="superset"?{...b,exercises:b.exercises.filter(x=>x.id!==ex.id)}:b)}))}/></View>)}
+       {block.exercises.map(ex=><View key={ex.id} style={{gap:8,padding:8,borderRadius:8,backgroundColor:palette.surface}}><ExerciseEditor exercise={ex} onChange={e=>updateExercise(program.id,section.id,block.id,e.id,()=>e)}/><Action title="Remove exercise" secondary disabled={block.exercises.length<=2} onPress={()=>updateSection(program.id,section.id,s=>({...s,blocks:s.blocks.map(b=>b.id===block.id&&b.kind==="superset"?{...b,exercises:b.exercises.filter(x=>x.id!==ex.id)}:b)}))}/></View>)}
        <Action title="+ Add exercise to superset" secondary onPress={()=>updateSection(program.id,section.id,s=>({...s,blocks:s.blocks.map(b=>b.id===block.id&&b.kind==="superset"?{...b,exercises:[...b.exercises,newExercise()]}:b)}))}/>
       </>}
     </View>)}
@@ -60,7 +63,18 @@ const metricOptions:{key:MetricKey;unit:MetricUnit}[]=[
  {key:"duration",unit:"seconds"},{key:"distance",unit:"meters"},{key:"rpe",unit:"score"}
 ];
 function ExerciseEditor({exercise,onChange}:{exercise:Exercise;onChange:(e:Exercise)=>void}){
- const toggle=(key:keyof Exercise["fieldSelection"])=>onChange({...exercise,fieldSelection:{...exercise.fieldSelection,[key]:!exercise.fieldSelection[key]}});
+ const toggle=(key:keyof Exercise["fieldSelection"])=>{
+  const enabled=!exercise.fieldSelection[key];
+  onChange({
+   ...exercise,
+   fieldSelection:{...exercise.fieldSelection,[key]:enabled},
+   ...(key==="description"&&!enabled?{notes:""}:{}),
+   ...(key==="equipment"&&!enabled?{equipment:""}:{}),
+   ...(key==="duration"&&!enabled?{durationSeconds:undefined}:{}),
+   ...(key==="reps"&&!enabled?{sets:exercise.sets.map(set=>({...set,reps:0}))}:{}),
+   ...(key==="weight"&&!enabled?{sets:exercise.sets.map(set=>({...set,weight:0}))}:{})
+  });
+ };
  return <View style={{gap:9}}>
   <Field label="Exercise name" value={exercise.title} onChangeText={v=>onChange({...exercise,title:v})}/>
   <Label>CONFIGURE FIELDS</Label>
