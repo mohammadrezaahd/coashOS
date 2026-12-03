@@ -37,7 +37,7 @@ jobs:
           if (!gradle.includes('debuggableVariants = []')) {
             const marker = '    autolinkLibrariesWithApp()';
             if (!gradle.includes(marker)) throw new Error('Could not find React Native autolinking marker');
-            gradle = gradle.replace(marker, '    debuggableVariants = []\\n' + marker);
+            gradle = gradle.replace(marker, ['    debuggableVariants = []', marker].join('\n'));
             fs.writeFileSync(file, gradle);
           }
           if (!fs.readFileSync(file, 'utf8').includes('debuggableVariants = []')) {
