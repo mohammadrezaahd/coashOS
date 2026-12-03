@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, Text, View } from "react-native";
 import { Action, Card, Field, Heading, Label, Muted, Screen, SectionTitle, palette } from "@/components/ui";
 import { newCourse, newExercise, newProgram, newSection, newSet, uid } from "@/domain/factories";
@@ -8,7 +8,9 @@ import { courseRepository } from "@/storage/repositories";
 const week=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function move<T>(items:T[],index:number,delta:number){const target=index+delta;if(target<0||target>=items.length)return items;const next=[...items];[next[index],next[target]]=[next[target],next[index]];return next;}
 export default function NewCourseScreen(){
+ const { id } = useLocalSearchParams<{ id?: string }>();
  const [course,setCourse]=useState<Course>(newCourse()); const [saving,setSaving]=useState(false);
+ useEffect(()=>{ if(id) courseRepository.get(id).then(saved=>{if(saved)setCourse(saved);}); },[id]);
  const patch=(value:Partial<Course>)=>setCourse(c=>({...c,...value}));
  const updateProgram=(id:string,fn:(p:Program)=>Program)=>patch({programs:course.programs.map(p=>p.id===id?fn(p):p)});
  const updateSection=(pid:string,sid:string,fn:(s:Section)=>Section)=>updateProgram(pid,p=>({...p,sections:p.sections.map(s=>s.id===sid?fn(s):s)}));
