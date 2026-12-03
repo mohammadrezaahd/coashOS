@@ -17,7 +17,9 @@ export default function WorkoutScreen(){
  const update=(index:number,patch:Partial<LoggedSet>)=>setSets(old=>old.map((s,i)=>i===index?{...s,...patch}:s));
  const existing=logs.find(x=>x.programId===programId&&x.date===date);
  const completed=sets.filter(s=>s.completed).length;
- const save=async()=>{if(!course||!program)return;const log:WorkoutLog={id:existing?.id??uid(),courseId,programId,date,weightKg:weight===""?null:Number(weight),durationMinutes:minutes===""?null:Number(minutes),notes,checklistStatus:checklistStatus(sets),sets,updatedAt:new Date().toISOString()};try{await logRepository.save(log);Alert.alert("Saved offline","Your workout log is stored on this device.");router.back();}catch(e){Alert.alert("Save failed",e instanceof Error?e.message:"Try again.");}};
+ const save=async()=>{if(!course||!program)return;
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date<course.startDate||date>todayLocal()){Alert.alert("Invalid workout date",`Choose a date between ${course.startDate} and ${todayLocal()}.`);return;}
+ const log:WorkoutLog={id:existing?.id??uid(),courseId,programId,date,weightKg:weight===""?null:Number(weight),durationMinutes:minutes===""?null:Number(minutes),notes,checklistStatus:checklistStatus(sets),sets,updatedAt:new Date().toISOString()};try{await logRepository.save(log);Alert.alert("Saved offline","Your workout log is stored on this device.");router.back();}catch(e){Alert.alert("Save failed",e instanceof Error?e.message:"Try again.");}};
  if(!course||!program)return <Screen><Muted>Loading workout…</Muted></Screen>;
  return <Screen><Heading title={program.title} subtitle={course.title}/><Card><Field label="Workout date (YYYY-MM-DD)" value={date} onChangeText={setDate}/><Muted>Choose a previous date to create or update that session's log.</Muted></Card>
  <View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><SectionTitle>Workout sets</SectionTitle><Text style={{color:palette.primary,fontWeight:"800"}}>{completed}/{sets.length} done</Text></View>
