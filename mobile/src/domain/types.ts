@@ -4,7 +4,9 @@ export interface TargetMetric { key: MetricKey; value: number; unit: MetricUnit 
 export interface TrainingSet { id: string; reps: number; weight: number; unit: "kg" | "lb"; targets?: TargetMetric[] }
 export interface Exercise {
   id: string; title: string; equipment: string; notes: string; restSeconds: number;
-  durationSeconds?: number; targets?: TargetMetric[]; sets: TrainingSet[];
+  durationSeconds?: number; targets?: TargetMetric[];
+  fieldSelection: { reps: boolean; weight: boolean; description: boolean; equipment: boolean; duration: boolean };
+  sets: TrainingSet[];
 }
 export type Block =
   | { id: string; kind: "exercise"; exercise: Exercise }
