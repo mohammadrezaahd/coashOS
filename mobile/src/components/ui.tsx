@@ -1,4 +1,5 @@
 import type { PropsWithChildren, ReactNode } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors, radius, spacing } from "@/theme/tokens";
 export const palette = colors.dark;
@@ -8,7 +9,7 @@ export function Screen({ children }: PropsWithChildren) {
 export function Heading({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   return <View style={styles.heading}><View style={{ flex: 1, gap: 4 }}><Text style={styles.title}>{title}</Text>{subtitle ? <Text style={styles.muted}>{subtitle}</Text> : null}</View>{right}</View>;
 }
-export function Card({ children, style }: PropsWithChildren<{ style?: object }>) {
+export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
 export function Label({ children }: PropsWithChildren) { return <Text style={styles.label}>{children}</Text>; }
